@@ -74,7 +74,9 @@ def fetch_match():
   print("Live matches:", [x.get("name") for x in live])
   wanted = os.environ.get("MATCH_NAME", "").strip().lower()
   if wanted:
-    live = [x for x in live if wanted in str(x.get("name", "")).lower()]
+    names = [n.strip() for n in wanted.split(",") if n.strip()]
+    live = [x for x in live
+            if any(n in str(x.get("name", "")).lower() for n in names)]
   if not live:
     print("No matching live match right now.")
   m = live[0] if live else {}
