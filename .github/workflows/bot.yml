@@ -24,8 +24,7 @@ jobs:
       - run: pip install requests
       - run: python bot.py
         env:
-          BOT_TOKEN: ${{ secrets.9131125146:AAElUVfcyukBN-KaNW86NMyQImkSkZVbOEc }}
-          API_URL: ${{ secrets.03a8ff07-c923-40e5-89a6-6fab08cfff9b }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          API_URL: ${{ secrets.API_URL }}
           CHANNEL_ID: "@crexxline"
           RUN_ONCE: "1"
-          
