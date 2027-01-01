@@ -7,7 +7,6 @@ import requests
 BOT_TOKEN = os.environ["BOT_TOKEN"].strip()
 CHANNEL_ID = os.environ.get("CHANNEL_ID", "@crexxline").strip()
 API_URL = os.environ["API_URL"].strip()
-API_KEY = os.environ.get("API_KEY", "").strip()
 PINNED_MSG_ID = os.environ.get("PINNED_MSG_ID", "").strip()
 POLL_SECONDS = int(os.environ.get("POLL_SECONDS", "30"))
 
@@ -64,40 +63,40 @@ def edit_pinned(text):
 
 
 def fetch_match():
-  headers = {}
-  if API_KEY:
-    headers["apikey"] = API_KEY
-    headers["X-RapidAPI-Key"] = API_KEY
-
-  r = requests.get(API_URL, headers=headers, timeout=15)
+  r = requests.get(API_URL, timeout=15)
   r.raise_for_status()
   raw = r.json()
+  if raw.get("status") != "success":
+    raise RuntimeError(f"Cricket API error: {raw.get('reason', 'unknown')}")
 
-  # Adjust these keys once you confirm your API's JSON shape
-  data = raw.get("data", raw) if isinstance(raw, dict) else {}
+  live = [m for m in raw.get("data") or []
+          if m.get("matchStarted") and not m.get("matchEnded")]
+  if not live:
+    print("No live match right now.")
+  m = live[0] if live else {}
+  score = " | ".join(
+      f"{i.get('inning')}: {i.get('r')}/{i.get('w')} ({i.get('o')} ov)"
+      for i in m.get("score") or [])
   fields = {
-      "match": str(data.get("name", "Live Match")),
-      "score": str(data.get("score", "")),
-      "overs": str(data.get("overs", "")),
-      "last_ball": str(data.get("last_ball", "")),
-      "status": str(data.get("status", "")),
+      "match": str(m.get("name", "")),
+      "score": score,
+      "status": str(m.get("status", "")),
   }
   return {k: html.escape(v) for k, v in fields.items()}
 
 
 def redact(exc):
-  return str(exc).replace(BOT_TOKEN, "***")
+  return str(exc).replace(BOT_TOKEN, "***").replace(API_URL, "***")
 
 
 def check(state):
   cur = fetch_match()
-  fp = f"{cur['match']}|{cur['score']}|{cur['overs']}|{cur['last_ball']}|{cur['status']}"
+  fp = f"{cur['match']}|{cur['score']}|{cur['status']}"
 
   if cur["score"] and fp != state.get("fingerprint"):
     board = (
         f"🏏 <b>{cur['match']}</b>\n"
-        f"📊 Score: <b>{cur['score']}</b> ({cur['overs']} ov)\n"
-        f"⚡ Last Ball: <b>{cur['last_ball'] or '-'}</b>\n"
+        f"📊 <b>{cur['score']}</b>\n"
         f"ℹ️ {cur['status']}"
     )
     edit_pinned(board)
