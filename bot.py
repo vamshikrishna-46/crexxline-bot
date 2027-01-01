@@ -71,8 +71,12 @@ def fetch_match():
 
   live = [m for m in raw.get("data") or []
           if m.get("matchStarted") and not m.get("matchEnded")]
+  print("Live matches:", [x.get("name") for x in live])
+  wanted = os.environ.get("MATCH_NAME", "").strip().lower()
+  if wanted:
+    live = [x for x in live if wanted in str(x.get("name", "")).lower()]
   if not live:
-    print("No live match right now.")
+    print("No matching live match right now.")
   m = live[0] if live else {}
   score = " | ".join(
       f"{i.get('inning')}: {i.get('r')}/{i.get('w')} ({i.get('o')} ov)"
