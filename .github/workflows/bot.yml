@@ -28,3 +28,4 @@ jobs:
           API_URL: ${{ secrets.API_URL }}
           CHANNEL_ID: "@crexxline"
           RUN_ONCE: "1"
+          MATCH_NAME: ${{ vars.MATCH_NAME }}
